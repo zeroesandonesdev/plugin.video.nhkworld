@@ -14,7 +14,10 @@ public APIs. It targets **Kodi 20 (Nexus) and Kodi 21 (Omega)**.
 ## Current state
 
 - Add-on version: **1.1.2** (from `addon.xml`).
-- Packaging script and GitHub Actions workflow have been added. Both tested locally.
+- Packaging script and GitHub Actions workflow are in place and passing.
+- CI uses the Node 24 action versions: checkout@v7, setup-python@v7, upload-artifact@v7
+  and download-artifact@v8.
+- CI builds are byte-identical to local builds of the same commit.
 - No release tag has been pushed yet.
 
 ## Layout
@@ -63,6 +66,9 @@ It **warns** (and does not fail) on:
 - `inputstream.adaptive` being used but not declared
 
 ## Releasing
+
+On this fork, a push from a new account didn't trigger the workflow. The first run was
+started by hand with `gh workflow run build.yml -R zeroesandonesdev/plugin.video.nhkworld`.
 
 1. Bump `version` (and `<news>`) in `addon.xml`. Commit and push.
 2. `git tag v<version> && git push origin v<version>`.
