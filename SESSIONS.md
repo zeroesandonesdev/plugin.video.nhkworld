@@ -1,5 +1,27 @@
 # SESSIONS
 
+## 2026-12-12 (later)
+
+- Ben asked for the bugs to be fixed and a Kodi-installable release made.
+- v1.1.3 fixes:
+  - Live & Catch Up `int("")` crash.
+  - `PlayNews` undefined `ilist`.
+  - Unguarded request.
+  - Unresolved playable items.
+  - guisettings.xml font check replaced with JSON-RPC.
+  - Empty number settings crashing at import.
+  - Raw-string regexes.
+  - Unclosed stream probes.
+- Decided **not** to add `inputstream.adaptive` to `<requires>`. The code now uses it
+  only when it is enabled and falls back to Kodi's own player otherwise. That keeps
+  installs working on Linux without the IA package.
+- Left the artwork alone: the unused `fanart.jpg` is a crop, not an upgrade.
+- The validator no longer warns about IA when the code checks for it.
+- README install steps now point at the release ZIP.
+- Tested with a stub-Kodi harness: 14 checks pass, and upstream code fails them. Not
+  tested on a real Kodi.
+- Tagged and released `v1.1.3`.
+
 ## 2026-12-12
 
 - Forked `usphil/plugin.video.nhkworld` to `zeroesandonesdev/plugin.video.nhkworld`. Ben

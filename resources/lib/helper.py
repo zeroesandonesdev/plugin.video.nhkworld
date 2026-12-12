@@ -112,8 +112,8 @@ class myAddon(object):
             match = re.search(r'\((\d+)\)', view_mode_label)
             container_id = int(match.group(1)) if match else 50
 
-            custom_id = ADDON.getSetting("custom_view_mode")
-            if custom_id.strip() != "0":
+            custom_id = ADDON.getSetting("custom_view_mode").strip()
+            if custom_id.isdigit() and int(custom_id) > 0:
                 container_id = int(custom_id)
                
             try:
@@ -123,6 +123,21 @@ class myAddon(object):
                 xbmc.log(f"[NHK] Focus move failed: {e}", xbmc.LOGERROR)
                 
         # xbmc.executebuiltin('Container.SetViewMode(516)')  # for Titan Skin
+
+    def resolve(self, url):
+        """Hand a stream to Kodi. Uses inputstream.adaptive when it is installed and
+        enabled; otherwise Kodi's built-in player, which also plays HLS."""
+        liz = xbmcgui.ListItem(path=url, offscreen=True)
+        liz.setMimeType("application/x-mpegURL")
+        liz.setContentLookup(False)
+        if xbmc.getCondVisibility("System.AddonIsEnabled(inputstream.adaptive)"):
+            liz.setProperty("inputstream", "inputstream.adaptive")
+        xbmcplugin.setResolvedUrl(int(sys.argv[1]), True, liz)
+
+    def resolveFailed(self, heading, message):
+        """Tell Kodi a playable item could not be resolved, so it stops waiting."""
+        xbmcplugin.setResolvedUrl(int(sys.argv[1]), False, xbmcgui.ListItem(offscreen=True))
+        xbmcgui.Dialog().notification(heading, message, xbmcgui.NOTIFICATION_INFO, 3000)
 
     def procDir(self, func, url, ctype):
         ilist = []
@@ -169,7 +184,7 @@ class myAddon(object):
         parms = {}
         
         if len((sys.argv[2][1:])) > 0:
-            parms = dict(arg.split("=") for arg in ((sys.argv[2][1:]).split("&")))
+            parms = dict(arg.split("=", 1) for arg in ((sys.argv[2][1:]).split("&")) if "=" in arg)
             for key in parms:
                 parms[key] = urllib.parse.unquote_plus(parms[key])
 

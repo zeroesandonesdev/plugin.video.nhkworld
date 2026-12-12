@@ -11,16 +11,22 @@ API_BASE_LANG = f"https://api.nhkworld.jp/showsapi/v1/{lang_code}"
 HISTORY_FILE = xbmcvfs.translatePath("special://profile/addon_data/plugin.video.nhkworld/search_history.json")
 MAX_HISTORY = 10
 use_color = addon.getSetting('usecolor')
-days_past = int(addon.getSetting("days_past"))
-days_future = int(addon.getSetting("days_future"))+1 #1 replacement for today not listed
+def _int_setting(key, default):
+    try:
+        return int(addon.getSetting(key))
+    except (TypeError, ValueError):
+        return default
+
+days_past = _int_setting("days_past", 3)
+days_future = _int_setting("days_future", 1)+1 #1 replacement for today not listed
 view_by_tokyo = addon.getSetting("view_by_tokyo") == "true"
 
 def color(name,c=''):
     if use_color == "true" :
-        return '[COLOR %s]%s[/COLOR]'%(c,name) if c else re.sub('\[[^\[]+?\]','',name)
+        return '[COLOR %s]%s[/COLOR]'%(c,name) if c else re.sub(r'\[[^\[]+?\]','',name)
     else:
         c = ""
-        return '[COLOR %s]%s[/COLOR]'%(c,name) if c else re.sub('\[[^\[]+?\]','',name)
+        return '[COLOR %s]%s[/COLOR]'%(c,name) if c else re.sub(r'\[[^\[]+?\]','',name)
         
 def logs(msg, level=xbmc.LOGDEBUG):
     s = f'*** NHK WORLD ***  {msg}'
@@ -328,9 +334,9 @@ class myAddon(helper.myAddon):
         }
         primary_url = "https://media-tyo.hls.nhkworld.jp/hls/w/live/o-master.m3u8"
         try:
-            r = requests.get(primary_url, headers=headers, timeout=10, stream=True)
-            if r.status_code in (200, 206):
-                return primary_url
+            with requests.get(primary_url, headers=headers, timeout=10, stream=True) as r:
+                if r.status_code in (200, 206):
+                    return primary_url
         except Exception as e:
             logs(f"1080p request failed: {e}")
 
@@ -580,14 +586,16 @@ class myAddon(helper.myAddon):
         addon.setSetting("language", str(idx))
 
         if lang_code in CJK_LANGS:
-            import xml.etree.ElementTree as ET
-            guisettings= xbmcvfs.translatePath('special://home/userdata/guisettings.xml')
-            tree = ET.parse(guisettings)
-            root = tree.getroot()
-
-            for setting in root.iter('setting'):
-                if setting.get('id') == "lookandfeel.font":
-                    setting_font = setting.text
+            # Ask Kodi for the current font instead of parsing guisettings.xml,
+            # which lives elsewhere on some installs and may lack the setting.
+            setting_font = None
+            try:
+                resp = json.loads(xbmc.executeJSONRPC(json.dumps({
+                    "jsonrpc": "2.0", "id": 1, "method": "Settings.GetSettingValue",
+                    "params": {"setting": "lookandfeel.font"}})))
+                setting_font = resp.get("result", {}).get("value")
+            except Exception as e:
+                logs(f"Font lookup failed: {e}")
             
             #skin_font = xbmc.getInfoLabel("Skin.String(lookandfeel.font)") 
             if setting_font == "Default":
@@ -870,16 +878,16 @@ class myAddon(helper.myAddon):
         params = dict(urllib.parse.parse_qsl(sys.argv[2][1:]))
         url = params.get("url")
         if not url:
-            xbmcgui.Dialog().notification("NHK Live", "Invalid stream URL.", xbmcgui.NOTIFICATION_ERROR, 3000)
+            self.resolveFailed("NHK Live", "Invalid stream URL.")
             return
 
         url_1080 = url.replace("/master.m3u8", "/o-master.m3u8")
 
         def check_url(u):
             try:
-                r = requests.get(u, headers=self.defaultHeaders, timeout=5, stream=True)
-                return r.status_code in (200, 206)
-            except:
+                with requests.get(u, headers=self.defaultHeaders, timeout=5, stream=True) as r:
+                    return r.status_code in (200, 206)
+            except Exception:
                 return False
 
         if check_url(url_1080):
@@ -888,45 +896,39 @@ class myAddon(helper.myAddon):
         # #Check the main link again (the schedule is sometimes not live yet)
         if check_url(url):
             logs(f"URL: {url}")
-            liz = xbmcgui.ListItem(path=url, offscreen=True)
-            liz.setProperty("inputstream", "inputstream.adaptive")
-            liz.setMimeType("application/x-mpegURL")
-            xbmcplugin.setResolvedUrl(int(sys.argv[1]), True, liz)
+            self.resolve(url)
             return
 
         # If still not live
-        xbmcgui.Dialog().notification(
-            "NHK Live",
-            "This program is not yet available.",
-            xbmcgui.NOTIFICATION_INFO,
-            3000
-        )
+        self.resolveFailed("NHK Live", "This program is not yet available.")
 
     def PlayNews(self, url):
         if ".m3u8" in url:
             m3u8_url = url
             
-        elif "/en/" in url:
+        else:
             try:
                 html = requests.get(url, timeout=10).text
-                m3u8_url = xsearch('"contentUrl": "(.*?)"', html)
             except Exception as e:
-                xbmcgui.Dialog().notification("NHK Error", "There are no videos for this content")
-                return ilist
-        else:
-            html = requests.get(url, timeout=10).text
-            key = xsearch(r'/news/(.*?)_L.jpg">', html)
-            m3u8_url = f"https://vod-stream.nhk.jp/nhkworld/upld/medias/{lang_code}/news/{key}_HQ/index.m3u8"
- 
+                logs(f"News page request failed: {e}")
+                html = ""
+            if "/en/" in url:
+                m3u8_url = xsearch('"contentUrl": "(.*?)"', html)
+            else:
+                key = xsearch(r'/news/(.*?)_L.jpg">', html)
+                m3u8_url = f"https://vod-stream.nhk.jp/nhkworld/upld/medias/{lang_code}/news/{key}_HQ/index.m3u8" if key else ""
+
+        if not m3u8_url:
+            self.resolveFailed("NHK Error", "There are no videos for this content")
+            return
+
         try:
             m3u8_720 = m3u8_url.replace("_HQ/index.m3u8", "_2M/index.m3u8")
-            r = requests.get(m3u8_720, headers=self.defaultHeaders, timeout=5, stream=True)
-            if r.status_code in (200, 206):
-                m3u8_url = m3u8_720
+            if m3u8_720 != m3u8_url:
+                with requests.get(m3u8_720, headers=self.defaultHeaders, timeout=5, stream=True) as r:
+                    if r.status_code in (200, 206):
+                        m3u8_url = m3u8_720
         except Exception as e:
             logs(f"720p link failed: {e}")
-            
-        liz = xbmcgui.ListItem(path=m3u8_url, offscreen=True)
-        liz.setProperty("inputstream", "inputstream.adaptive")
-        liz.setMimeType("application/x-mpegURL")
-        xbmcplugin.setResolvedUrl(int(sys.argv[1]), True, liz)
+
+        self.resolve(m3u8_url)

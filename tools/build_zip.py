@@ -247,7 +247,8 @@ def check_dependencies(root, imports, texts, rep):
             rep.warn(f"requires: {name} is declared but nothing imports its module")
 
     all_src = "\n".join(texts.values())
-    if "inputstream.adaptive" in all_src and "inputstream.adaptive" not in requires:
+    guarded = re.search(r"System\.(AddonIsEnabled|HasAddon)\(inputstream\.adaptive\)", all_src)
+    if "inputstream.adaptive" in all_src and "inputstream.adaptive" not in requires and not guarded:
         rep.warn("code plays through inputstream.adaptive but addon.xml does not require it; "
                  "playback depends on the user already having it installed and enabled")
 

@@ -56,12 +56,23 @@ Unified and improved **search interface** modeled after YouTube’s search exper
 
 ## ⚙️ Installation
 
-1. Download or clone this repository:
-   ```bash
-   git clone https://github.com/usphil/plugin.video.nhkworld.git
-2. Copy the folder plugin.video.nhkworld into your Kodi addons directory:
-    Kodi/addons/
-3. Restart Kodi → Go to: Add-ons → Video Add-ons → NHK World
+1. Download `plugin.video.nhkworld-<version>.zip` from the
+   [latest release](https://github.com/zeroesandonesdev/plugin.video.nhkworld/releases/latest).
+   Don't use GitHub's green "Code → Download ZIP" button. Its folder is named
+   `plugin.video.nhkworld-main`, and Kodi will not install that.
+2. In Kodi, turn on **Settings → System → Add-ons → Unknown sources**.
+3. Go to **Settings → Add-ons → Install from zip file** and pick the downloaded ZIP.
+   Kodi installs `script.module.requests` automatically.
+4. Open **Add-ons → Video add-ons → NHK World**.
+
+Playback uses **InputStream Adaptive** when it is installed and enabled. Otherwise it
+falls back to Kodi's built-in player.
+
+### Building the ZIP yourself
+
+```bash
+python3 tools/build_zip.py   # writes dist/plugin.video.nhkworld-<version>.zip
+```
 
 🧩 Compatibility
 Kodi 20.x “Nexus”

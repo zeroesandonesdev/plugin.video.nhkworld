@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="plugin.video.nhkworld"
        name="NHK World"
-       version="1.1.2"
+       version="1.1.3"
        provider-name="usphil">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
@@ -35,6 +35,7 @@
                      Improved the display between Tokyo time and local time.
                      The schedule is based entirely in Tokyo time but will display the local date and time by default (change to Tokyo time in settings)
             v1.1.2 — Use primary url for live event, it will not stop when event ends.
+            v1.1.3 — Fix crashes in Live &amp; Catch Up focus, news playback errors and CJK font check; play without inputstream.adaptive when it is not installed.
         </news>
     </extension>
 </addon>
