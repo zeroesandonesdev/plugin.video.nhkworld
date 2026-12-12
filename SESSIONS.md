@@ -15,8 +15,7 @@
   - Negative tests (bad tag, broken XML, missing icon, syntax error, `xbmc.python 3.1.0`,
     junk files) each failed or were excluded as intended.
 - Reviewed the code and listed the bugs in HANDOVER.md. None were fixed.
-- First CI run passed (started by hand, because the push didn't trigger it on the new
-  fork).
+- CI runs on push and on a manual dispatch both passed.
 - The CI artifact's SHA-256 matched a local build of the same commit, `d555bea7…`.
 - Bumped the actions off the deprecated Node 20 versions.
 - Left open:

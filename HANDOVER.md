@@ -67,8 +67,8 @@ It **warns** (and does not fail) on:
 
 ## Releasing
 
-On this fork, a push from a new account didn't trigger the workflow. The first run was
-started by hand with `gh workflow run build.yml -R zeroesandonesdev/plugin.video.nhkworld`.
+Every push to `main` builds the ZIP and uploads it as an artifact. To start a build by
+hand, run `gh workflow run build.yml -R zeroesandonesdev/plugin.video.nhkworld`.
 
 1. Bump `version` (and `<news>`) in `addon.xml`. Commit and push.
 2. `git tag v<version> && git push origin v<version>`.
